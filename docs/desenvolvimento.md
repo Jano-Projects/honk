@@ -47,10 +47,21 @@ sh empacotar/linux/montar-rpm.sh               # saida/honk-<versão>-1.noarch.r
 sh empacotar/macos/montar-app.sh               # saida/HONK.app (e o .dmg, se estiver num Mac)
 ```
 
-O instalador do Windows (`empacotar/windows/honk.iss`, Inno Setup) e o lançador `HONK.exe`
-(`Lancador.cs`) são montados pelo GitHub Actions numa máquina Windows — veja abaixo.
-Para montar à mão num Windows: compile o `Lancador.cs` como diz o cabeçalho dele e rode
-`iscc /DVersao=1.0.0 empacotar\windows\honk.iss`.
+O instalador do Windows (`.msi`, Windows Installer) e o lançador `HONK.exe` (`Lancador.cs`) são montados
+pelo GitHub Actions numa máquina Windows — veja abaixo. É o mesmo formato do JasperLivre e da Calculadora RTC
+Fácil: instala em Arquivos de Programas, para todos os usuários (pede administrador), e passa pelos antivírus
+corporativos que barram instaladores `.exe` de terceiros. A receita é gerada por
+`empacotar/windows/gerar_msi.py` a partir de `empacotar/windows/instalador.json` (nome, ícone, atalhos e o
+`upgrade_code`, que **nunca muda**: é ele que faz a versão nova instalar por cima da antiga).
+Para montar à mão num Windows com o WiX Toolset 3: compile o `Lancador.cs` para `build\windows\app\HONK.exe`,
+copie para `build\windows\app` o `honk.ico`, a `LICENSE` (como `LICENCA.txt`) e o jogo (`dist\index.html` e
+`dist\vendor` em `jogo\`), e rode:
+
+```
+python empacotar\windows\gerar_msi.py --config empacotar\windows\instalador.json --versao 1.1.0 --pasta build\windows\app --saida build\windows\produto.wxs
+candle -nologo -arch x64 -ext WixUtilExtension -ext WixUIExtension -out build\windows\ build\windows\produto.wxs
+light -nologo -ext WixUtilExtension -ext WixUIExtension -cultures:pt-BR -out saida\HONK-1.1.0-instalador-windows.msi build\windows\produto.wixobj
+```
 
 O ícone vem de `empacotar/icone/honk.svg`; se mudar o desenho, rode `gerar_icones.py`.
 
@@ -68,7 +79,7 @@ O ícone vem de `empacotar/icone/honk.svg`; se mudar o desenho, rode `gerar_icon
    git tag -a vX.Y.Z -m "HONK! X.Y.Z"
    git push origin vX.Y.Z
    ```
-3. O workflow **Lançamento** monta tudo, roda os testes, gera o `.exe`, o `.deb`, o `.rpm` e os `.zip` (macOS e portátil),
+3. O workflow **Lançamento** monta tudo, roda os testes, gera o `.msi`, o `.deb`, o `.rpm` e os `.zip` (macOS e portátil),
    **homologa** cada um num sistema limpo ([como](homologacao.md)) e só então publica a release, com as notas
    tiradas do CHANGELOG e o `SHA256SUMS.txt`. Se a tag não bater com o `VERSAO`, ou o CHANGELOG não tiver a seção
    da versão, ele para antes de gerar qualquer coisa.

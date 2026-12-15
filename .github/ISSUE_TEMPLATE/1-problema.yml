@@ -34,7 +34,7 @@ body:
     attributes:
       label: Como você instalou
       options:
-        - Instalador (.exe, .deb, .rpm ou .dmg)
+        - Instalador (.msi, .deb, .rpm ou .dmg)
         - Versão portátil (.zip)
         - Pelo código (ferramentas/montar.py)
     validations:

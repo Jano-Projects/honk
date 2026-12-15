@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 1.1.0 — 2026-12-15
+
+### Instalação
+- **Instalador do Windows em `.msi` (Windows Installer)**, no lugar do `.exe` do Inno Setup, que antivírus de empresa costumam barrar. É o mesmo formato do JasperLivre e da Calculadora RTC Fácil: instala em Arquivos de Programas para todos os usuários (pede administrador), cria os atalhos no Menu Iniciar e na Área de Trabalho, aparece em *Aplicativos instalados* e as próximas versões instalam por cima. A homologação do Windows instala com `msiexec`, confere arquivos e atalhos e desinstala.
+- Quem instalou a 1.0 no Windows: desinstale-a antes (ela ficava só no seu usuário). O progresso salvo (`%LOCALAPPDATA%\HONK\perfil`) continua.
+
 ## 1.0.1 — 2026-11-26
 
 ### Correções

@@ -16,7 +16,7 @@ a versão não é publicada.
 | Ubuntu (LTS) | `ubuntu:latest` | o mesmo, com o `.deb` |
 | Ubuntu (mais recente) | `ubuntu:rolling` | o mesmo, com o `.deb` |
 | Fedora (mais recente) | `fedora:latest` | o mesmo, com o `.rpm` |
-| Windows | `windows-latest` | instalador silencioso só para o usuário; `HONK.exe`, jogo, motor e licença na pasta; atalhos no Menu Iniciar e na Área de Trabalho; o desinstalador remove o programa |
+| Windows | `windows-latest` | `msiexec` silencioso, em Arquivos de Programas; `HONK.exe`, jogo, motor e licença na pasta; atalhos no Menu Iniciar e na Área de Trabalho (de todos os usuários); `msiexec /x` remove o programa |
 | macOS | `ubuntu-latest` | o `.zip` abre; o `HONK.app` tem lançador executável, ícone, jogo e motor; o `Info.plist` é válido; o jogo de dentro do app abre num Chrome, direto do disco |
 
 O macOS é conferido numa máquina Linux, de propósito: a fila de máquinas Mac do GitHub chegava a

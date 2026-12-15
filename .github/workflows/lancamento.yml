@@ -4,7 +4,7 @@
 #  Ao criar uma tag de versão (ex.:  git tag v1.0.0 && git push --tags):
 #    1. monta o jogo (dist/), baixa o motor DuckDB e roda os testes das regras SQL
 #    2. gera os pacotes Linux (.deb e .rpm) e a versão portátil (.zip)
-#    3. gera o instalador do Windows (.exe, Inno Setup) numa máquina Windows
+#    3. gera o instalador do Windows (.msi, Windows Installer, como o do JasperLivre) numa máquina Windows
 #    4. gera o aplicativo do macOS (HONK.app num .zip), montado no próprio Linux.
 #       Não usa máquina Mac do GitHub: a fila delas trava por horas e derrubava o
 #       lançamento inteiro. (Num Mac, empacotar/macos/montar-app.sh também gera o .dmg.)
@@ -102,19 +102,35 @@ jobs:
       - name: Compilar o lançador HONK.exe (sem console)
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force build\windows | Out-Null
-          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe `
-            /win32icon:empacotar\icone\honk.ico /r:System.Windows.Forms.dll /out:build\windows\HONK.exe empacotar\windows\Lancador.cs
-      - name: Instalador (Inno Setup)
+          New-Item -ItemType Directory -Force build\windows\app | Out-Null
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /codepage:65001 `
+            /win32icon:empacotar\icone\honk.ico /r:System.Windows.Forms.dll /out:build\windows\app\HONK.exe empacotar\windows\Lancador.cs
+          if ($LASTEXITCODE -ne 0) { throw "o lançador não compilou" }
+      - name: WiX Toolset no PATH
+        shell: pwsh
+        run: |
+          $wix = Get-ChildItem "${env:ProgramFiles(x86)}" -Directory -Filter "WiX Toolset*" | Select-Object -First 1
+          if (-not $wix) { choco install wixtoolset -y --no-progress; $wix = Get-ChildItem "${env:ProgramFiles(x86)}" -Directory -Filter "WiX Toolset*" | Select-Object -First 1 }
+          Add-Content $env:GITHUB_PATH (Join-Path $wix.FullName "bin")
+      - name: Instalador .msi (Windows Installer, como o do JasperLivre)
         shell: pwsh
         run: |
           $versao = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { (Get-Content VERSAO).Trim() }
-          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) { choco install innosetup -y --no-progress }
-          $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
-          if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
-          & $iscc /Q "/DVersao=$versao" empacotar\windows\honk.iss
+          $app = "build\windows\app"
+          Copy-Item empacotar\icone\honk.ico $app
+          Copy-Item LICENSE (Join-Path $app "LICENCA.txt")
+          New-Item -ItemType Directory -Force "$app\jogo\vendor" | Out-Null
+          Copy-Item dist\index.html "$app\jogo"
+          Copy-Item dist\vendor\* "$app\jogo\vendor" -Recurse
+          python empacotar\windows\gerar_msi.py --config empacotar\windows\instalador.json --versao $versao --pasta $app --saida build\windows\produto.wxs
+          if ($LASTEXITCODE -ne 0) { throw "a receita do instalador não foi gerada" }
+          candle -nologo -arch x64 -ext WixUtilExtension -ext WixUIExtension -out build\windows\ build\windows\produto.wxs
+          if ($LASTEXITCODE -ne 0) { throw "candle falhou" }
+          New-Item -ItemType Directory -Force saida | Out-Null
+          light -nologo -ext WixUtilExtension -ext WixUIExtension -cultures:pt-BR -out "saida\HONK-$versao-instalador-windows.msi" build\windows\produto.wixobj
+          if ($LASTEXITCODE -ne 0) { throw "light falhou" }
       - uses: actions/upload-artifact@v7
-        with: { name: instalador-windows, path: "saida/*.exe" }
+        with: { name: instalador-windows, path: "saida/*.msi" }
 
   # ---------------- homologação: instalar, conferir e remover em sistemas limpos ----------------
   homologar-linux:
@@ -176,21 +192,20 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with: { name: instalador-windows, path: pacotes }
-      - name: Instalar (silencioso, só para este usuário), conferir e desinstalar
+      - name: Instalar (msiexec silencioso, em Arquivos de Programas), conferir e desinstalar
         shell: pwsh
         run: |
-          $exe = (Get-ChildItem pacotes\*.exe | Select-Object -First 1).FullName
-          Start-Process $exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/CURRENTUSER','/NORESTART','/TASKS=atalho','/LOG=instalar.log' -Wait
-          $pasta = Join-Path $env:LOCALAPPDATA 'Programs\HONK'
+          $msi = (Get-ChildItem pacotes\*.msi | Select-Object -First 1).FullName
+          $p = Start-Process msiexec.exe -ArgumentList '/i', "`"$msi`"", '/qn', '/norestart', '/l*v', 'instalar.log' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content instalar.log -Tail 80; throw "msiexec /i saiu com $($p.ExitCode)" }
+          $pasta = Join-Path $env:ProgramFiles 'HONK'
           foreach ($f in 'HONK.exe','honk.ico','LICENCA.txt','jogo\index.html','jogo\vendor\duckdb-eh.wasm','jogo\vendor\duckdb-mvp.wasm') {
-            if (-not (Test-Path (Join-Path $pasta $f))) { Get-Content instalar.log; throw "faltou $f em $pasta" }
+            if (-not (Test-Path (Join-Path $pasta $f))) { Get-Content instalar.log -Tail 80; throw "faltou $f em $pasta" }
           }
-          $menu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\HONK!\HONK!.lnk'
-          if (-not (Test-Path $menu)) { throw "faltou o atalho do Menu Iniciar" }
-          if (-not (Test-Path (Join-Path ([Environment]::GetFolderPath('Desktop')) 'HONK!.lnk'))) { throw "faltou o atalho da Área de Trabalho" }
-          $des = Get-ChildItem $pasta -Filter 'unins*.exe' | Select-Object -First 1
-          Start-Process $des.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
-          Start-Sleep -Seconds 3
+          if (-not (Test-Path (Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'HONK!.lnk'))) { throw "faltou o atalho do Menu Iniciar" }
+          if (-not (Test-Path (Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) 'HONK!.lnk'))) { throw "faltou o atalho da Área de Trabalho" }
+          $p = Start-Process msiexec.exe -ArgumentList '/x', "`"$msi`"", '/qn', '/norestart', '/l*v', 'remover.log' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content remover.log -Tail 80; throw "msiexec /x saiu com $($p.ExitCode)" }
           if (Test-Path (Join-Path $pasta 'HONK.exe')) { throw "a desinstalação deixou o HONK.exe" }
           "| Windows | success |" >> $env:GITHUB_STEP_SUMMARY
 
@@ -234,14 +249,14 @@ jobs:
       - name: Somas de conferência (SHA256SUMS.txt)
         run: |
           cd arquivos
-          sha256sum *.exe *.deb *.rpm *.zip > SHA256SUMS.txt
+          sha256sum *.msi *.deb *.rpm *.zip > SHA256SUMS.txt
           cat SHA256SUMS.txt
       - uses: softprops/action-gh-release@v3
         with:
           name: HONK! ${{ github.ref_name }}
           body_path: arquivos/notas.md
           files: |
-            arquivos/*.exe
+            arquivos/*.msi
             arquivos/*.deb
             arquivos/*.rpm
             arquivos/*.zip

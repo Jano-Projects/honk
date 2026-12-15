@@ -1,0 +1,17 @@
+{
+  "nome": "HONK!",
+  "fabricante": "Victor H. Correa",
+  "descricao": "Um ganso acordou com ódio. Roguelite cujo motor é SQL (DuckDB).",
+  "upgrade_code": "1D8947EF-666F-4F50-B3CF-C13A088EB9E6",
+  "pasta": "HONK",
+  "executavel": "HONK.exe",
+  "icone": "empacotar/icone/honk.ico",
+  "licenca": "LICENSE",
+  "site": "https://github.com/Jano-Projects/honk",
+  "suporte": "https://github.com/Jano-Projects/honk/issues",
+  "abrir_agora": "Jogar HONK! agora",
+  "atalhos": [
+    {"nome": "HONK!", "descricao": "Um ganso acordou com ódio"},
+    {"nome": "HONK!", "descricao": "Um ganso acordou com ódio", "area_de_trabalho": true}
+  ]
+}

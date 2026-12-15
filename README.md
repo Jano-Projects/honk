@@ -77,11 +77,14 @@ Baixe o instalador do seu sistema na [página de lançamentos](https://github.co
 
 | Sistema | Arquivo | Como instalar |
 |---|---|---|
-| **Windows 10/11** | `HONK-…-instalador-windows.exe` | Avançar, Avançar, Concluir. Cria o ícone na Área de Trabalho. |
+| **Windows 10/11** | `HONK-…-instalador-windows.msi` | Avançar, Avançar, Instalar (pede administrador). Instala em Arquivos de Programas e cria o ícone na Área de Trabalho. |
 | **Debian / Ubuntu / Mint** | `honk_…_all.deb` | Dois cliques, ou `sudo apt install ./honk_…_all.deb` |
 | **Fedora** | `honk-…noarch.rpm` | Dois cliques, ou `sudo dnf install ./honk-…noarch.rpm` |
 | **macOS** | `HONK-…-macos.zip` | Descompacte e arraste o HONK.app para Aplicativos. Na 1ª vez: botão direito › Abrir (o app não é assinado pela Apple). |
 | **Sem instalar** | `HONK-…-portatil.zip` | Descompacte e abra o lançador do seu sistema. |
+
+Instalou a 1.0 no Windows? Ela usava outro instalador, só para o seu usuário: desinstale-a em
+*Configurações › Aplicativos* antes de instalar a 1.1. Moedas e recordes ficam guardados à parte e continuam.
 
 O ícone abre o jogo numa **janela própria** do Edge, Chrome, Brave ou Chromium — sem terminal,
 sem barra de endereço — e ele roda **100% offline**: o motor vai junto no instalador.
